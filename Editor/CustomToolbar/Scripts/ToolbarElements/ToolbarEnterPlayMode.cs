@@ -2,12 +2,13 @@
 using System.Collections;
 using System.Collections.Generic;
 using UnityEngine;
+using UnityToolbarExtender;
 using UnityEditor;
 
 [Serializable]
 internal class ToolbarEnterPlayMode : BaseToolbarElement {
 #if UNITY_2019_3_OR_NEWER
-	int selectedEnterPlayMode;
+	[SerializeField] int selectedEnterPlayMode;
 	string[] enterPlayModeOption;
 #endif
 
@@ -22,6 +23,9 @@ internal class ToolbarEnterPlayMode : BaseToolbarElement {
 			"Reload Domain",
 			"FastMode",
 		};
+#if UNITY_2019_3_OR_NEWER
+		ApplyToEditorSettings();
+#endif
 	}
 
 	protected override void OnDrawInList(Rect position) {
@@ -30,17 +34,26 @@ internal class ToolbarEnterPlayMode : BaseToolbarElement {
 
 	protected override void OnDrawInToolbar() {
 #if UNITY_2019_3_OR_NEWER
-		if (EditorSettings.enterPlayModeOptionsEnabled) {
-			EnterPlayModeOptions option = EditorSettings.enterPlayModeOptions;
-			selectedEnterPlayMode = (int)option + 1;
-		}
+		if (enterPlayModeOption == null)
+			Init();
 
-		selectedEnterPlayMode = EditorGUILayout.Popup(selectedEnterPlayMode, enterPlayModeOption, GUILayout.Width(WidthInToolbar));
-
-		if (GUI.changed && 0 <= selectedEnterPlayMode && selectedEnterPlayMode < enterPlayModeOption.Length) {
-			EditorSettings.enterPlayModeOptionsEnabled = selectedEnterPlayMode != 0;
-			EditorSettings.enterPlayModeOptions = (EnterPlayModeOptions)(selectedEnterPlayMode - 1);
+		EditorGUI.BeginChangeCheck();
+		int newSelection = EditorGUILayout.Popup(selectedEnterPlayMode, enterPlayModeOption, GUILayout.Width(WidthInToolbar));
+		if (EditorGUI.EndChangeCheck() && 0 <= newSelection && newSelection < enterPlayModeOption.Length) {
+			selectedEnterPlayMode = newSelection;
+			ApplyToEditorSettings();
+#if UNITY_2020_3_OR_NEWER
+			CustomToolbarSetting.instance.Save();
+#endif
 		}
 #endif
 	}
+
+#if UNITY_2019_3_OR_NEWER
+	void ApplyToEditorSettings() {
+		EditorSettings.enterPlayModeOptionsEnabled = selectedEnterPlayMode != 0;
+		if (selectedEnterPlayMode > 0)
+			EditorSettings.enterPlayModeOptions = (EnterPlayModeOptions)(selectedEnterPlayMode - 1);
+	}
+#endif
 }

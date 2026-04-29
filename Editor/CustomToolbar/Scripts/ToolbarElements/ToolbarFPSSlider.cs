@@ -2,20 +2,20 @@
 using System.Collections;
 using System.Collections.Generic;
 using UnityEngine;
+using UnityToolbarExtender;
 using UnityEditor;
 
 [Serializable]
 internal class ToolbarFPSSlider : BaseToolbarElement {
 	[SerializeField] int minFPS = 1;
 	[SerializeField] int maxFPS = 120;
-
-	int selectedFramerate;
+	[SerializeField] int selectedFramerate = 60;
 
 	public override string NameInList => "[Slider] FPS";
 	public override int SortingGroup => 1;
 
 	public override void Init() {
-		if (selectedFramerate == 0)
+		if (selectedFramerate <= 0)
 			selectedFramerate = 60;
     }
 
@@ -43,7 +43,16 @@ internal class ToolbarFPSSlider : BaseToolbarElement {
 
 	protected override void OnDrawInToolbar() {
 		EditorGUILayout.LabelField("FPS", GUILayout.Width(30));
-		selectedFramerate = EditorGUILayout.IntSlider("", selectedFramerate, minFPS, maxFPS, GUILayout.Width(WidthInToolbar - 30.0f));
+
+		EditorGUI.BeginChangeCheck();
+		int newFramerate = EditorGUILayout.IntSlider("", selectedFramerate, minFPS, maxFPS, GUILayout.Width(WidthInToolbar - 30.0f));
+		if (EditorGUI.EndChangeCheck()) {
+			selectedFramerate = newFramerate;
+#if UNITY_2020_3_OR_NEWER
+			CustomToolbarSetting.instance.Save();
+#endif
+		}
+
 		if (EditorApplication.isPlaying && selectedFramerate != Application.targetFrameRate)
 			Application.targetFrameRate = selectedFramerate;
 	}
